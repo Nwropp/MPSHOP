@@ -279,6 +279,10 @@ tr.me td{background:var(--soft)}.warn{background:var(--warnbg);color:var(--warn)
 <section id="p-queue" class="pane hide"><div class="card"><h2>จัดการคิว</h2>
 <div class="two" style="grid-template-columns:repeat(auto-fit,minmax(130px,1fr))"><input id="fq" placeholder="ค้นหาคิว/ชื่อ" oninput="renderQ()"><select id="fs" onchange="renderQ()"><option value="">ทุกสถานะ</option></select><input id="ff" type="date" onchange="renderQ()" title="ตั้งแต่วันที่"><input id="ft" type="date" onchange="renderQ()" title="ถึงวันที่"></div>
 <div class="tw" style="margin-top:10px"><table class="cards"><thead><tr><th>คิว</th><th>ลูกค้า / ติดต่อ</th><th>รายการ</th><th>ราคา</th><th>สถานะ</th><th>ผู้รับผิดชอบ</th><th></th></tr></thead><tbody id="aq"></tbody></table></div></div></section>
+<section id="p-cnl" class="pane hide"><div class="card"><h2>งานที่ถูกยกเลิก</h2>
+<div class="sub">ออเดอร์ที่ถูกยกเลิกจะถูกแยกมาเก็บไว้ที่นี่ ไม่ปนกับคิวที่ยังทำงานอยู่ · ประวัติและข้อมูลการเงินยังอยู่ครบ</div>
+<div class="two" style="grid-template-columns:repeat(auto-fit,minmax(130px,1fr))"><input id="cq" placeholder="ค้นหาคิว/ชื่อ" oninput="renderCnl()"><input id="cf" type="date" onchange="renderCnl()" title="ตั้งแต่วันที่"><input id="ct" type="date" onchange="renderCnl()" title="ถึงวันที่"></div>
+<div class="tw" style="margin-top:10px"><table class="cards"><thead><tr><th>คิว</th><th>ลูกค้า / ติดต่อ</th><th>รายการ</th><th>ราคา</th><th>การเงิน</th><th>อัปเดตล่าสุด</th><th></th></tr></thead><tbody id="cql"></tbody></table></div></div></section>
 <section id="p-cust" class="pane hide"><div class="card"><h2>จัดการลูกค้า</h2><div class="tw"><table class="cards"><thead><tr><th>ชื่อ</th><th>อีเมล</th><th>ออเดอร์</th><th>ยอดรวม (ไม่นับที่ยกเลิก)</th><th>จองล่าสุด</th></tr></thead><tbody id="cl"></tbody></table></div></div></section>
 <section id="p-svc" class="pane hide"><div class="card"><h2>จัดการบริการ</h2><div class="sub">รูปภาพแสดงในการ์ดบริการหน้าร้านอัตโนมัติหลังบันทึก (JPG/PNG/WebP ไม่เกิน 20MB)</div><div id="svcadm" style="margin:10px 0"></div><button onclick="openSvcEd('')">+ เพิ่มบริการใหม่</button></div>
 </section>
@@ -852,7 +856,7 @@ async function runQuote(sig,g,lines,localD){
 }
 
 /* ---------- หลังบ้าน ---------- */
-const TABS=[['dash','📊 Dashboard'],['queue','📋 จัดการคิว'],['cust','👥 จัดการลูกค้า'],['svc','🛍️ จัดการบริการ'],['ban','🖼️ จัดการแบนเนอร์'],['price','💰 จัดการราคา'],['promo','🏷️ จัดการโปรโมชั่น'],['cpad','🎟️ จัดการคูปอง'],['rev','⭐ จัดการรีวิว'],['team','🧑‍🤝‍🧑 จัดการทีมงาน'],['rep','📈 รายงานรายรับและกำไร'],['set','⚙️ ตั้งค่าร้าน'],['sec','🔒 สิทธิ์ · การเงิน · Audit'],['vip','👑 VIP & แต้ม'],['not','🔔 การแจ้งเตือน']];
+const TABS=[['dash','📊 Dashboard'],['queue','📋 จัดการคิว'],['cnl','🗑️ งานที่ถูกยกเลิก'],['cust','👥 จัดการลูกค้า'],['svc','🛍️ จัดการบริการ'],['ban','🖼️ จัดการแบนเนอร์'],['price','💰 จัดการราคา'],['promo','🏷️ จัดการโปรโมชั่น'],['cpad','🎟️ จัดการคูปอง'],['rev','⭐ จัดการรีวิว'],['team','🧑‍🤝‍🧑 จัดการทีมงาน'],['rep','📈 รายงานรายรับและกำไร'],['set','⚙️ ตั้งค่าร้าน'],['sec','🔒 สิทธิ์ · การเงิน · Audit'],['vip','👑 VIP & แต้ม'],['not','🔔 การแจ้งเตือน']];
 const TTABS=[['tw','📋 งานของฉัน'],['th','💵 ประวัติและค่าตอบแทน']];
 let at='dash',team=[],rp='day',rep=null,txs=[],mysum=null,tmem=[],dash=null,custs=[],revs=[];
 const bkk=v=>new Date(v).toLocaleDateString('sv-SE',{timeZone:'Asia/Bangkok'});
@@ -878,8 +882,8 @@ function renderAdmin(){
   const T=isAdmin()?TABS.filter(([k])=>isOwner()||!['rep','sec','vip'].includes(k)):TTABS;if(!T.some(x=>x[0]===at))at=T[0][0];
   $('side').innerHTML=T.map(([k,l])=>`<button class="${k===at?'on':''}" onclick="go('${k}')">${l}</button>`).join('');$('sidebtn').textContent='☰ เมนูหลังบ้าน · '+(T.find(x=>x[0]===at)||[0,''])[1];
   [...TABS,...TTABS].forEach(([k])=>{const e=$('p-'+k);if(e)e.classList.toggle('hide',k!==at)});
-  if(isAdmin()&&$('fs').options.length<2)Object.keys(ST).forEach(k=>$('fs').add(new Option(ST[k],k)));
-  ({dash:renderDash,queue:renderQ,cust:renderCust,svc:renderSvc,ban:renderBan,price:renderPrice,promo:renderPromo,cpad:renderCpAdm,sec:renderSec,vip:renderVip,rev:renderRevs,set:renderSet,team:renderTeam,rep:renderRep,tw:renderTW,th:renderTH}[at]||(()=>{}))();
+  if(isAdmin()&&$('fs').options.length<2)Object.keys(ST).filter(k=>k!=='cancelled').forEach(k=>$('fs').add(new Option(ST[k],k)));
+  ({dash:renderDash,queue:renderQ,cnl:renderCnl,cust:renderCust,svc:renderSvc,ban:renderBan,price:renderPrice,promo:renderPromo,cpad:renderCpAdm,sec:renderSec,vip:renderVip,rev:renderRevs,set:renderSet,team:renderTeam,rep:renderRep,tw:renderTW,th:renderTH}[at]||(()=>{}))();
 }
 /* Dashboard */
 async function loadDash(quiet){if(quiet&&_hold('dash',30000))return;const{data,error}=await sb.rpc('admin_dashboard');if(error)return toast('โหลด Dashboard ไม่สำเร็จ: '+error.message);_mark('dash');const sig=JSON.stringify(data);if(sig!==dashSig){dashSig=sig;dash=data;renderDash()}}
@@ -894,8 +898,13 @@ function renderDash(){
 /* จัดการคิว */
 function renderQ(){
   const q=$('fq').value.trim().toLowerCase().replace('#',''),s=$('fs').value,f=$('ff').value,t=$('ft').value;
-  const L=orders.filter(o=>(!s||o.status===s)&&(!f||bkk(o.created_at)>=f)&&(!t||bkk(o.created_at)<=t)&&(!q||String(o.no).padStart(3,'0').includes(q)||String(o.name).toLowerCase().includes(q)));
+  const L=orders.filter(o=>o.status!=='cancelled'&&(!s||o.status===s)&&(!f||bkk(o.created_at)>=f)&&(!t||bkk(o.created_at)<=t)&&(!q||String(o.no).padStart(3,'0').includes(q)||String(o.name).toLowerCase().includes(q)));
   $('aq').innerHTML=L.length?L.map(o=>`<tr><td><b>${no3(o.no)}</b><div class="mut">${esc(dt(o.created_at))}</div></td><td><b>${esc(o.name)}</b><div class="mut">${esc(o.channel)}: ${esc(o.contact)}</div></td><td>${esc(o.items)}</td><td><b>${fmt(o.total)}</b><div>${payBadge(o)}</div></td><td><select style="width:auto;margin:0" onchange="setSt('${o.id}',this.value)">${Object.keys(ST).map(k=>`<option value="${k}" ${o.status===k?'selected':''}>${ST[k]}</option>`).join('')}</select></td><td><select style="width:auto;margin:0" onchange="setAssign('${o.id}',this.value)"><option value="">-</option>${team.map(m=>`<option value="${m.id}" ${o.assigned_to===m.id?'selected':''}>${esc(m.name||'ไม่มีชื่อ')}</option>`).join('')}</select></td><td style="white-space:nowrap"><button class="g" onclick="openAdminOd('${o.id}')">รายละเอียด</button> <button class="g" onclick="delQ(this,'${o.id}')">ยกเลิก</button></td></tr>`).join(''):'<tr><td colspan="7" class="mut">ไม่พบคิว</td></tr>';
+}
+function renderCnl(){
+  const q=$('cq').value.trim().toLowerCase().replace('#',''),f=$('cf').value,t=$('ct').value;
+  const L=orders.filter(o=>o.status==='cancelled'&&(!f||bkk(o.created_at)>=f)&&(!t||bkk(o.created_at)<=t)&&(!q||String(o.no).padStart(3,'0').includes(q)||String(o.name).toLowerCase().includes(q)));
+  $('cql').innerHTML=L.length?L.map(o=>`<tr><td><b>${no3(o.no)}</b><div class="mut">จอง ${esc(dt(o.created_at))}</div></td><td><b>${esc(o.name)}</b><div class="mut">${esc(o.channel)}: ${esc(o.contact)}</div></td><td>${esc(o.items)}</td><td><b>${fmt(o.total)}</b></td><td>${payBadge(o)}</td><td class="mut">${esc(dt(o.updated_at))}</td><td style="white-space:nowrap"><button class="g" onclick="openAdminOd('${o.id}')">รายละเอียด</button></td></tr>`).join(''):'<tr><td colspan="7" class="mut">ยังไม่มีงานที่ถูกยกเลิก</td></tr>';
 }
 async function setSt(id,v){const{error}=await sb.from('orders').update({status:v}).eq('id',id);toast(error?error.message:'อัปเดตสถานะแล้ว');await loadOrders();loadQueue();if(at==='dash')loadDash()}
 async function setAssign(id,v){const{error}=await sb.from('orders').update({assigned_to:v||null}).eq('id',id);toast(error?error.message:'มอบหมายงานแล้ว');loadOrders()}
